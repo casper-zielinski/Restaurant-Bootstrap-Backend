@@ -66,7 +66,7 @@ public class ControllerTest {
                 .andExpect(jsonPath("$.data.length()").value(4))
                 .andExpect(jsonPath("$.data[0].id").value(mockData.getFirst().getId()))
                 .andExpect(jsonPath("$.data[1].name").value(mockData.get(1).getName()))
-                .andExpect(jsonPath("$.data[2].time").value(Matchers.startsWith("00:00")))
+                .andExpect(jsonPath("$.data[2].startTime").value(Matchers.startsWith("00:00")))
                 .andExpect(jsonPath("$.data[3].phoneNumber").value("+43 343435 3553434 434"))
                 .andExpect(jsonPath("$.data[3].price").value(12.22))
                 .andExpect(jsonPath("$.data[0].date").value(LocalDate.EPOCH.toString()));
@@ -97,7 +97,7 @@ public class ControllerTest {
                 .andExpect(jsonPath("$.data.price").value(reservation.getPrice()))
                 .andExpect(jsonPath("$.data.phoneNumber").value(reservation.getPhoneNumber()))
                 .andExpect(jsonPath("$.data.date").value(reservation.getDate().toString()))
-                .andExpect(jsonPath("$.data.time").value(Matchers.startsWith("00:00")))
+                .andExpect(jsonPath("$.data.startTime").value(Matchers.startsWith("00:00")))
                 .andExpect(jsonPath("$.data.userId").value(randomUserId));
     }
 
@@ -121,7 +121,7 @@ public class ControllerTest {
                 .andExpect(jsonPath("$.data.price").value(reservation.getPrice()))
                 .andExpect(jsonPath("$.data.phoneNumber").value(reservation.getPhoneNumber()))
                 .andExpect(jsonPath("$.data.date").value(reservation.getDate().toString()))
-                .andExpect(jsonPath("$.data.time").value(Matchers.startsWith("00:00")));
+                .andExpect(jsonPath("$.data.startTime").value(Matchers.startsWith("00:00")));
     }
 
     @Test
@@ -143,7 +143,7 @@ public class ControllerTest {
                 .andExpect(jsonPath("$.data.price").value(reservation.getPrice()))
                 .andExpect(jsonPath("$.data.phoneNumber").value(reservation.getPhoneNumber()))
                 .andExpect(jsonPath("$.data.date").value(reservation.getDate().toString()))
-                .andExpect(jsonPath("$.data.time").value(Matchers.startsWith("00:00")))
+                .andExpect(jsonPath("$.data.startTime").value(Matchers.startsWith("00:00")))
                 .andExpect(jsonPath("$.data.userId").value(randomUserId));
     }
 }

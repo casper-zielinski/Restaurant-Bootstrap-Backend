@@ -1,6 +1,7 @@
 package com.tavernaluna.backend.reservation;
 
 import com.tavernaluna.backend.Reservation;
+import com.tavernaluna.backend.ReservationStatus;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -18,10 +19,17 @@ public class ReservationTestFactory {
     }
 
     public static Reservation create(String id, String userId) {
-        return new Reservation(
-                id, LocalTime.MIN, "Casper Zielinski", LocalDate.EPOCH,
-                null, "+43 343435 3553434 434", 12.22,
-                List.of(true, true, false), userId
-        );
+        return Reservation.builder()
+                .id(id)
+                .startTime(LocalTime.MIN)
+                .endTime(LocalTime.MIN.plusHours(2))
+                .date(LocalDate.EPOCH)
+                .name("Casper Zielinski")
+                .email(null)
+                .phoneNumber("+43 343435 3553434 434")
+                .price(12.22)
+                .userId(userId)
+                .status(ReservationStatus.CONFIRMED)
+                .build();
     }
 }
