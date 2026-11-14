@@ -1,6 +1,6 @@
 package com.tavernaluna.backend.reservation;
 
-import com.tavernaluna.backend.Reservation;
+import com.tavernaluna.backend.ReservationEntity;
 import com.tavernaluna.backend.ReservationStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +8,8 @@ import org.springframework.boot.test.autoconfigure.json.JsonTest;
 import org.springframework.boot.test.json.JacksonTester;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,68 +21,60 @@ class JsonSerializeTest {
     private final String testFileNoUserID = "noUserId.json";
 
     @Autowired
-    private JacksonTester<Reservation> json;
+    private JacksonTester<ReservationEntity> json;
 
     @Test
     void reservationSerializationTest() throws IOException {
-        Reservation reservation = ReservationTestFactory.create("r5", "123-345");
+        ReservationEntity reservation = ReservationTestFactory.create(5L, "123-345");
         assertThat(json.write(reservation)).isStrictlyEqualToJson(testFile);
-        assertThat(json.write(reservation)).hasJsonPathStringValue("$.startTime", "00:00:00");
-        assertThat(json.write(reservation)).hasJsonPathStringValue("$.endTime", "02:00:00");
+        assertThat(json.write(reservation)).hasJsonPathNumberValue("$.id", 5);
+        assertThat(json.write(reservation)).hasJsonPathStringValue("$.reservationToken", "token-5");
+        assertThat(json.write(reservation)).hasJsonPathStringValue("$.startTime", "1970-01-01T00:00:00");
+        assertThat(json.write(reservation)).hasJsonPathStringValue("$.endTime", "1970-01-01T02:00:00");
         assertThat(json.write(reservation)).hasJsonPathStringValue("$.status", "CONFIRMED");
-        assertThat(json.write(reservation)).doesNotHaveJsonPath("$.tables");
-        assertThat(json.write(reservation)).doesNotHaveJsonPath("$.time");
-        assertThat(json.write(reservation)).hasJsonPathValue("$.id", reservation.getId());
         assertThat(json.write(reservation)).hasJsonPathValue("$.userId", reservation.getUserId());
-        assertThat(json.write(reservation)).extractingJsonPathValue("$.email").isNull();
+        assertThat(json.write(reservation)).extractingJsonPathValue("$.guestEmail").isNull();
         assertThat(json.write(reservation)).hasJsonPathNumberValue("$.price", reservation.getPrice());
+        assertThat(json.write(reservation)).doesNotHaveJsonPath("$.tables");
         assertThat(json.write(reservation)).doesNotHaveJsonPath("$.IBAN");
     }
 
     @Test
     void reservationSerializationTestWithNoUserID() throws IOException {
-        Reservation reservation = ReservationTestFactory.create("r5", null);
+        ReservationEntity reservation = ReservationTestFactory.create(5L, null);
         assertThat(json.write(reservation)).isStrictlyEqualToJson(testFileNoUserID);
-        assertThat(json.write(reservation)).hasJsonPathStringValue("$.startTime", "00:00:00");
-        assertThat(json.write(reservation)).hasJsonPathStringValue("$.endTime", "02:00:00");
-        assertThat(json.write(reservation)).hasJsonPathStringValue("$.status", "CONFIRMED");
-        assertThat(json.write(reservation)).doesNotHaveJsonPath("$.tables");
-        assertThat(json.write(reservation)).doesNotHaveJsonPath("$.time");
-        assertThat(json.write(reservation)).hasJsonPathValue("$.id", reservation.getId());
         assertThat(json.write(reservation)).extractingJsonPathValue("$.userId").isNull();
-        assertThat(json.write(reservation)).extractingJsonPathValue("$.email").isNull();
+        assertThat(json.write(reservation)).extractingJsonPathValue("$.guestEmail").isNull();
         assertThat(json.write(reservation)).hasJsonPathNumberValue("$.price", reservation.getPrice());
         assertThat(json.write(reservation)).doesNotHaveJsonPath("$.IBAN");
     }
 
     @Test
     void reservationDeserializationTest() throws Exception {
-        Reservation reservation = json.readObject(testFile);
-        assertThat(reservation.getEmail()).isNull();
-        assertThat(reservation.getId()).isEqualTo("r5");
-        assertThat(reservation.getStartTime()).isEqualTo(LocalTime.MIN);
-        assertThat(reservation.getEndTime()).isEqualTo(LocalTime.MIN.plusHours(2));
+        ReservationEntity reservation = json.readObject(testFile);
+        assertThat(reservation.getGuestEmail()).isNull();
+        assertThat(reservation.getId()).isEqualTo(5L);
+        assertThat(reservation.getStartTime()).isEqualTo(LocalDateTime.of(LocalDate.EPOCH, LocalTime.MIN));
+        assertThat(reservation.getEndTime()).isEqualTo(LocalDateTime.of(LocalDate.EPOCH, LocalTime.of(2, 0)));
         assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
+        assertThat(reservation.getUserId()).isEqualTo("123-345");
     }
 
     @Test
     void reservationDeserializationTestWithNoUserId() throws Exception {
-        Reservation reservation = json.readObject(testFileNoUserID);
-        assertThat(reservation.getEmail()).isNull();
-        assertThat(reservation.getId()).isEqualTo("r5");
-        assertThat(reservation.getStartTime()).isEqualTo(LocalTime.MIN);
-        assertThat(reservation.getEndTime()).isEqualTo(LocalTime.MIN.plusHours(2));
-        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
+        ReservationEntity reservation = json.readObject(testFileNoUserID);
+        assertThat(reservation.getGuestEmail()).isNull();
+        assertThat(reservation.getId()).isEqualTo(5L);
         assertThat(reservation.getUserId()).isNull();
     }
 
     @Test
     void reservationDeserializationWithoutStatusDefaultsToPending() throws Exception {
         String content = """
-                {"id":"r9","startTime":"18:00:00","endTime":"20:00:00","date":"1970-01-01",
-                 "price":1.0,"name":"A","phoneNumber":"123"}
+                {"id":9,"startTime":"1970-01-01T18:00:00","endTime":"1970-01-01T20:00:00","date":"1970-01-01",
+                 "price":1.0,"guestName":"A","guestPhoneNumber":"123"}
                 """;
-        Reservation reservation = json.parseObject(content);
+        ReservationEntity reservation = json.parseObject(content);
         assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.PENDING);
     }
 }

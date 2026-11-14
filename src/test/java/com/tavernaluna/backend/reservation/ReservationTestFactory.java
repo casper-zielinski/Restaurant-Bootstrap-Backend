@@ -1,35 +1,62 @@
 package com.tavernaluna.backend.reservation;
 
-import com.tavernaluna.backend.Reservation;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tavernaluna.backend.DTO.ReservationCreateDto;
+import com.tavernaluna.backend.ReservationEntity;
 import com.tavernaluna.backend.ReservationStatus;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
 public class ReservationTestFactory {
 
-    public static List<Reservation> getReservations(String userId) {
+    private static final ObjectMapper MAPPER = new ObjectMapper().findAndRegisterModules();
+
+    public static List<ReservationEntity> getReservations(String userId) {
         return List.of(
-                create("r5", userId),
-                create("r6", userId),
-                create("r7", userId),
-                create("r8", userId)
+                create(5L, userId),
+                create(6L, userId),
+                create(7L, userId),
+                create(8L, userId)
         );
     }
 
-    public static Reservation create(String id, String userId) {
-        return Reservation.builder()
+    public static ReservationEntity create(Long id, String userId) {
+        return ReservationEntity.builder()
                 .id(id)
-                .startTime(LocalTime.MIN)
-                .endTime(LocalTime.MIN.plusHours(2))
+                .reservationToken("token-" + id)
+                .startTime(LocalDateTime.of(LocalDate.EPOCH, LocalTime.MIN))
+                .endTime(LocalDateTime.of(LocalDate.EPOCH, LocalTime.MIN.plusHours(2)))
                 .date(LocalDate.EPOCH)
-                .name("Casper Zielinski")
-                .email(null)
-                .phoneNumber("+43 343435 3553434 434")
+                .guestName("Casper Zielinski")
+                .guestEmail(null)
+                .guestPhoneNumber("+43 343435 3553434 434")
                 .price(12.22)
                 .userId(userId)
                 .status(ReservationStatus.CONFIRMED)
                 .build();
+    }
+
+    /**
+     * JSON body for POST /reservations, matching {@link ReservationCreateDto}.
+     */
+    public static String createDtoJson(LocalDate date, LocalDateTime start, LocalDateTime end) {
+        return """
+                {"guestName":"Casper Zielinski","guestEmail":"casper@example.com","guestPhone":"+43 123",
+                 "date":"%s","startTime":"%s","endTime":"%s","price":25.5,"tableNumbers":[1,2]}
+                """.formatted(date, start, end);
+    }
+
+    /**
+     * Builds a create-DTO (which only has getters) by deserializing JSON.
+     */
+    public static ReservationCreateDto createDto(LocalDate date, LocalDateTime start, LocalDateTime end) {
+        try {
+            return MAPPER.readValue(createDtoJson(date, start, end), ReservationCreateDto.class);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

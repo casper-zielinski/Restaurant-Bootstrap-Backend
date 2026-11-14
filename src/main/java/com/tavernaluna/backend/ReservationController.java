@@ -2,6 +2,7 @@ package com.tavernaluna.backend;
 
 import com.tavernaluna.backend.Constants.CookieConstants;
 import com.tavernaluna.backend.DTO.ApiResponse;
+import com.tavernaluna.backend.DTO.ReservationCreateDto;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -33,15 +34,15 @@ public class ReservationController {
      * @return List of all reservations
      */
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Reservation>>> getAllUserReservations(@CookieValue(value = "userId", required = false) String userId) {
+    public ResponseEntity<ApiResponse<List<ReservationEntity>>> getAllUserReservations(@CookieValue(value = "userId", required = false) String userId) {
         try {
             if (userId == null) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.<List<Reservation>>error("No user session found", null));
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.<List<ReservationEntity>>error("No user session found", null));
             }
-            List<Reservation> userReservations = service.getReservationsByUserId(userId);
-            return ResponseEntity.ok(ApiResponse.ok("Successfully fetched User Reservations", userReservations));
+            List<ReservationEntity> userReservationEntities = service.getReservationsByUserId(userId);
+            return ResponseEntity.ok(ApiResponse.ok("Successfully fetched User Reservations", userReservationEntities));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.<List<Reservation>>error("Error fetching User Reservations", null, e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.<List<ReservationEntity>>error("Error fetching User Reservations", null, e.getMessage()));
         }
     }
 
@@ -52,43 +53,42 @@ public class ReservationController {
      * @return The reservation if found, otherwise 404 Not Found
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Reservation>> getOneReservation(@CookieValue(value = "userId", required = false) String userId, @PathVariable String id) {
+    public ResponseEntity<ApiResponse<ReservationEntity>> getOneReservation(@CookieValue(value = "userId", required = false) String userId, @PathVariable Long id) {
         try {
             if (userId == null || userId.isBlank()) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.<Reservation>error("No user session found", null));
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ApiResponse.<ReservationEntity>error("No user session found", null));
             }
-            Optional<Reservation> reservation = service.getReservationsById(id, userId);
+            Optional<ReservationEntity> reservation = service.getReservationsById(id, userId);
             if (reservation.isEmpty()) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.<Reservation>error(String.format("Reservation with id:%s does not exist", id), null));
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.<ReservationEntity>error(String.format("Reservation with id:%s does not exist", id), null));
             } else {
                 return ResponseEntity.ok(ApiResponse.ok(String.format("Successfully fetched reservation with id:%s", id), reservation.get()));
             }
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.<Reservation>error(String.format("Error fetching Reservation with id:%s", id), null, e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.<ReservationEntity>error(String.format("Error fetching Reservation with id:%s", id), null, e.getMessage()));
         }
     }
 
     /**
      * Creates a new reservation in the database.
      *
-     * @param reservation The reservation data to save
+     * @param createDto The reservation data to save
      * @return The saved reservation, or error message on failure
      */
     @PostMapping
-    public ResponseEntity<ApiResponse<Reservation>> addReservation(@Valid @RequestBody Reservation reservation, HttpServletResponse response, @CookieValue(value = "userId", required = false) String userId) {
+    public ResponseEntity<ApiResponse<ReservationEntity>> addReservation(@Valid @RequestBody ReservationCreateDto createDto, HttpServletResponse response, @CookieValue(value = "userId", required = false) String userId) {
         try {
-            if (userId == null) {
-                String id = UUID.randomUUID().toString();
-                Cookie cookie = new Cookie(CookieConstants.userId, id);
-                reservation.setUserId(id);
-                response.addCookie(cookie);
-            } else {
-                reservation.setUserId(userId);
+            String ownerId = userId;
+            if (ownerId == null) {
+                ownerId = UUID.randomUUID().toString();
+                response.addCookie(new Cookie(CookieConstants.userId, ownerId));
             }
-            Reservation createdReservation = service.createReservation(reservation);
-            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Successfully created new reservation", createdReservation));
+            ReservationEntity createdReservationEntity = service.createReservation(createDto, ownerId);
+            return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Successfully created new reservation", createdReservationEntity));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.<ReservationEntity>error("Invalid reservation", null, e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.<Reservation>error("Error creating new reservation", null, e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.<ReservationEntity>error("Error creating new reservation", null, e.getMessage()));
         }
     }
 }

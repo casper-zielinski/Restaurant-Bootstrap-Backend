@@ -5,23 +5,23 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ReservationRepository extends
-        JpaRepository<Reservation, String> {
-    List<Reservation> findByUserId(String userId);
+        JpaRepository<ReservationEntity, Long> {
+    List<ReservationEntity> findByUserId(String userId);
 
     @Query("""
-                SELECT r FROM Reservation r
+                SELECT r FROM ReservationEntity r
                 WHERE r.date = :date
                 AND r.startTime < :endTime
                 AND r.endTime > :startTime
                 AND r.status <> com.tavernaluna.backend.ReservationStatus.CANCELLED
             """)
-    List<Reservation> findBySpecificDate(
+    List<ReservationEntity> findBySpecificDate(
             @Param("date") LocalDate date,
-            @Param("startTime") LocalTime startTime,
-            @Param("endTime") LocalTime endTime
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime
     );
 }

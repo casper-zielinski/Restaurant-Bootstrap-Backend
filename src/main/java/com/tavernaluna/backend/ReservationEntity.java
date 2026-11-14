@@ -1,24 +1,16 @@
 package com.tavernaluna.backend;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.List;
-import java.util.Objects;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * Entity class representing a restaurant reservation.
@@ -30,30 +22,34 @@ import java.util.Objects;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Reservation {
+public class ReservationEntity {
     @Id
-    @NotBlank(message = "ID darf nicht leer sein")
-    private String id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, updatable = false)
+    @Builder.Default
+    private String reservationToken = UUID.randomUUID().toString();
 
     @NotNull(message = "Zeit darf nicht leer sein")
-    private LocalTime startTime;
+    private LocalDateTime startTime;
 
     @NotNull(message = "Zeit darf nicht leer sein")
-    private LocalTime endTime;
+    private LocalDateTime endTime;
 
     @NotNull(message = "Datum darf nicht leer sein")
     private LocalDate date;
 
     @Column(nullable = false)
-    private String name;
+    private String guestName;
 
     @Column()
     @Email
-    private String email;
+    private String guestEmail;
 
     @Column(nullable = false)
     @Pattern(regexp = "^[+]?[0-9\\s\\-/()]+$")  // Optional: Format-Validation
-    private String phoneNumber;
+    private String guestPhoneNumber;
 
     @NotNull(message = "Preis darf nicht null sein")
     @Min(value = 0, message = "Preis muss positiv sein")
