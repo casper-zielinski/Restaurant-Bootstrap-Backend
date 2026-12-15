@@ -1,0 +1,39 @@
+name: "taverna-luna-test"
+
+# Eigenständiger, flüchtiger Stack nur für die CI-Integrationstests.
+# Kein Volume für Postgres -> Daten sind nach jedem Lauf weg (gewollt).
+# Getrennt von docker-compose.yml, damit lokale Entwicklung und CI sich nie in die Quere kommen.
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: taverna-luna-db-test
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend-test:
+    build: .
+    container_name: taverna-luna-backend-test
+    ports:
+      - "8081:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-test:5432/postgres
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: test
+      SERVER_SERVLET_CONTEXT_PATH: /api/v1
+      FRONTEND_URL: http://localhost:5173
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/v1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
