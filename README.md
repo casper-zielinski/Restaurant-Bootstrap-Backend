@@ -1,5 +1,7 @@
 # Backend Service for Restaurant Webapp
 
+[![CI/CD](https://github.com/casper-zielinski/Restaurant-Bootstrap-Backend/actions/workflows/ci.yml/badge.svg)](https://github.com/casper-zielinski/Restaurant-Bootstrap-Backend/actions/workflows/ci.yml)
+
 ![Startseite von Taverna Luna](docs/images/home_page.png)
 
 Backend für die Restaurant-Webseite **Taverna Luna**. Der Service nimmt Tischreservierungen entgegen, speichert sie in PostgreSQL und liefert sie an das Frontend aus.
@@ -14,6 +16,7 @@ Backend für die Restaurant-Webseite **Taverna Luna**. Der Service nimmt Tischre
 - [Tischplan](#tischplan)
 - [Konzepte](#konzepte)
 - [Tech-Stack](#tech-stack)
+- [CI/CD-Pipeline](#cicd-pipeline)
 - [Schnellstart](#schnellstart)
 - [Konfiguration](#konfiguration)
 - [API](#api)
@@ -80,6 +83,60 @@ Eine Reservierung hat einen der Status `PENDING` (Standard bei neuen Reservierun
 | Tests | JUnit 5, Mockito, MockMvc, AssertJ |
 | Betrieb | Docker und Docker Compose |
 | Frontend | React, TypeScript, Vite, Bootstrap (separates Repository) |
+
+## CI/CD-Pipeline
+
+Die Pipeline läuft als GitHub Actions Workflow (`.github/workflows/ci.yml`) und bildet drei Stages ab, die auf GitHub-Ereignisse statt auf eigene Server gemappt sind:
+
+```mermaid
+flowchart LR
+    subgraph Dev["Dev – jeder Feature-Branch"]
+        A[Push] --> B[Build + Unit-Tests]
+        B --> C[Checkstyle- und JaCoCo-Report]
+    end
+    subgraph Test["Test – main-Branch nach PR-Merge"]
+        D[Package: JAR] --> E[Docker-Image bauen]
+        E --> F[Integrationstest<br/>docker-compose.test.yml]
+        E --> G[Security-Scan: Trivy]
+        F --> H[Push nach ghcr.io<br/>Tag: Git-SHA]
+        G --> H
+    end
+    subgraph Prod["Prod – GitHub Release vX.Y.Z"]
+        I[Manuelle Freigabe<br/>Environment-Approval] --> J[Image re-taggen:<br/>vX.Y.Z + latest]
+    end
+    B --> D
+    H --> I
+```
+
+### Branching-Strategie
+
+**GitHub Flow**: `main` ist jederzeit deploybar, neue Arbeit passiert in kurzlebigen Feature-Branches, die per Pull Request nach `main` gemergt werden. Entscheidung dokumentiert: Für ein Solo-Projekt ohne parallele Release-Zweige ist GitFlow (mit `develop`/`release`/`hotfix`) unnötiger Overhead – GitHub Flow deckt den Bedarf ab und hält die Historie linear.
+
+### Environments (Dev/Test/Prod)
+
+| Stage | Auslöser | Was passiert | GitHub Environment |
+|---|---|---|---|
+| Dev | Push auf einen Feature-Branch | Build, Unit-Tests, Checkstyle/JaCoCo-Reports | – |
+| Test | Merge nach `main` | zusätzlich: JAR+Image bauen, Integrationstest gegen `docker-compose.test.yml`, Trivy-Scan, Push nach `ghcr.io` (Tag = Git-SHA) | `test` (kein Approval nötig) |
+| Prod | GitHub Release mit Tag `vX.Y.Z` | bereits getestetes Image wird als `vX.Y.Z` und `latest` re-getaggt und erneut gepusht | `prod` (Required-Reviewer-Approval, manuell in den Repo-Einstellungen unter *Settings → Environments* konfiguriert) |
+
+### Deployment-Scope: bewusst kein Live-Server
+
+Die Pipeline endet beim **Bereitstellen des Artefakts** in der GitHub Container Registry (`ghcr.io/casper-zielinski/restaurant-bootstrap-backend`), nicht bei einem laufenden Server. Begründung: Kostenlose Hosting-Optionen (Render, Railway, Fly.io) haben entweder keinen dauerhaften Free-Tier mehr oder Cold-Starts, die eine Live-Demo stören würden; ein dauerhaft kostenloser Server (z. B. Oracle Cloud Always-Free) wäre machbar, bringt für den Bewertungsumfang dieser Übung aber keinen zusätzlichen Erkenntnisgewinn gegenüber einem sauber versionierten, gescannten und registrierten Image. Das Image ist jederzeit lokal mit `docker run ghcr.io/casper-zielinski/restaurant-bootstrap-backend:latest` startbar.
+
+### Rollback
+
+Es gibt keinen laufenden Server, der "zurückgerollt" werden müsste – Rollback bedeutet hier: ein älteres, bereits getestetes Image erneut als `latest` taggen und pushen (z. B. `docker buildx imagetools create --tag ghcr.io/.../backend:latest ghcr.io/.../backend:v1.2.0`, oder einfach einen älteren GitHub Release erneut veröffentlichen). Da jedes `test`-Image über den Git-SHA-Tag eindeutig einem genau getesteten Commit zugeordnet ist, ist jederzeit nachvollziehbar, welcher Stand zuletzt bekanntermaßen funktioniert hat.
+
+### Security-Tooling: Dependabot + Trivy
+
+- **Dependabot** (`.github/dependabot.yml`) hält Maven-, Docker- und Action-Abhängigkeiten aktuell (wöchentliche PRs).
+- **Trivy** scannt das gebaute Image in der Pipeline auf bekannte CVEs; `CRITICAL`/`HIGH`-Findings sind ein **Security-Gate** (Build bricht ab, `exit-code: 1`).
+- Bewusst **nicht** eingebunden: OWASP ZAP (dynamischer Scan gegen die laufende API). Begründung: Die API ist eine kleine, unauthentifizierte CRUD-Schnittstelle ohne Login/Session-Handling jenseits des `userId`-Cookies – der Mehrwert eines vollen DAST-Scans steht für dieses Beispiel in keinem Verhältnis zum zusätzlichen Pipeline-Aufwand (eigener Scan-Lauf gegen die hochgefahrene `docker-compose.test.yml`-Stack). Dependency- und Image-Scanning decken die relevanten Risiken (verwundbare Bibliotheken, unsichere Base-Images) bereits ab.
+
+### Statische Codeanalyse und Test-Coverage
+
+Checkstyle (`sun_checks.xml`) und JaCoCo laufen bei jedem Build mit (`./mvnw test`) und werden als Pipeline-Artefakt hochgeladen. Checkstyle ist bewusst **nicht build-brechend** (`failOnViolation=false`) – es ist ein Qualitäts-Report, kein Gate; das einzige harte Gate ist der Security-Scan.
 
 ## Schnellstart
 
@@ -281,6 +338,9 @@ Erledigt:
 - [x] `userId`-Cookie und Abruf der eigenen Reservierungen
 - [x] Einheitliche Antwort-Hülle `ApiResponse`
 - [x] Unit- und Controller-Tests, Docker-Setup
+- [x] CI/CD-Pipeline (Build, Test, Coverage, Lint-Report, Security-Scan, Container Registry)
+- [x] Automatisierte Integrationstests gegen den Docker-Container (`docker-compose.test.yml`)
+- [x] Dependency- und Image-Scanning (Dependabot, Trivy)
 
 Nächste Schritte:
 

@@ -31,6 +31,10 @@ Tests unter `src/test/java/.../reservation`, JSON-Fixtures unter `src/test/resou
 - Commits: englisch, Stil `feat: ...` / `test: ...`.
 - Neue Logik bekommt Tests. Zeit-Helfer und Testdaten liegen in `ReservationTestUtil` und `ReservationTestFactory`.
 
+## CI/CD
+
+GitHub Actions (`.github/workflows/ci.yml`): build-and-test -> package -> integration-test (docker-compose.test.yml) + security-scan (Trivy) -> publish (ghcr.io, main-Branch) -> release (GitHub Release, Environment prod mit Approval). Details und Begründungen im README-Abschnitt "CI/CD-Pipeline".
+
 ## Stand
 
 `ddl-auto=create-drop`: Daten sind nach jedem Neustart weg. `tableNumbers` wird noch nicht gespeichert. Das Frontend sendet noch das alte Format.
